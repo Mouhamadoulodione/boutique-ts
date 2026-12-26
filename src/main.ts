@@ -1,12 +1,12 @@
 import "./style.css";
-import type { Produit, LignePanier } from "./types.ts";
+import type { Produit, LignePanier, Tri } from "./types.ts";
 import { catalogue } from "./catalogue.ts";
-import { formatPrix } from "./outils.ts";
+import { formatPrix, trierProduits, estTri } from "./outils.ts";
 import { ajouterAuPanier, retirerDuPanier, nombreArticles, totalPanier, quantiteDans, changerQuantite } from "./panier.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
   const element = document.querySelector<T>(selecteur);
-  if (!element) throw new Error(`Élément introuvable : ${selecteur}`);
+  if (!element) throw new Error("Élément introuvable : " + selecteur);
   return element;
 }
 
@@ -16,21 +16,32 @@ const zoneTotal = trouver<HTMLElement>("#total");
 const compteur = trouver<HTMLSpanElement>("#compteur");
 const champRecherche = trouver<HTMLInputElement>("#recherche");
 const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
+const choixTri = trouver<HTMLSelectElement>("#tri");
 const messagePanierVide = trouver<HTMLParagraphElement>("#panier-vide");
 const boutonVider = trouver<HTMLButtonElement>("#vider-panier");
 
 let panier: LignePanier[] = [];
+let tri: Tri = "aucun";
 
 function texteStock(stock: number, reste: number): string {
   if (stock === 0) return "Rupture de stock";
   if (reste === 0) return "Tout le stock est dans votre panier";
- if (reste <= 3) return "Plus que " + reste + " disponible(s)";
-return "En stock : " + reste;
+  if (reste <= 3) return "Plus que " + reste + " disponible(s)";
+  return "En stock : " + reste;
 }
+
 function texteBouton(stock: number, reste: number): string {
   if (stock === 0) return "Épuisé";
   if (reste === 0) return "Stock atteint";
   return "Ajouter au panier";
+}
+
+function creerBouton(texte: string, action: () => void): HTMLButtonElement {
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.textContent = texte;
+  bouton.addEventListener("click", action);
+  return bouton;
 }
 
 function creerCarte(produit: Produit): HTMLElement {
@@ -48,25 +59,14 @@ function creerCarte(produit: Produit): HTMLElement {
   const stock = document.createElement("p");
   stock.textContent = texteStock(produit.stock, reste);
 
-  const bouton = document.createElement("button");
-  bouton.type = "button";
-  bouton.textContent = texteBouton(produit.stock, reste);
-  bouton.disabled = reste === 0;
-  bouton.addEventListener("click", () => {
+  const bouton = creerBouton(texteBouton(produit.stock, reste), () => {
     panier = ajouterAuPanier(panier, produit);
     actualiser();
   });
+  bouton.disabled = reste === 0;
 
   carte.append(titre, prix, stock, bouton);
   return carte;
-}
-
-function creerBouton(texte: string, action: () => void): HTMLButtonElement {
-  const bouton = document.createElement("button");
-  bouton.type = "button";
-  bouton.textContent = texte;
-  bouton.addEventListener("click", action);
-  return bouton;
 }
 
 function creerLignePanier(ligne: LignePanier): HTMLLIElement {
@@ -95,11 +95,12 @@ function creerLignePanier(ligne: LignePanier): HTMLLIElement {
 function produitsAffiches(): Produit[] {
   const texte = champRecherche.value.trim().toLowerCase();
   const categorie = filtreCategorie.value;
-  return catalogue.filter(
+  const filtres = catalogue.filter(
     (produit) =>
       (categorie === "toutes" || produit.categorie === categorie) &&
       produit.nom.toLowerCase().includes(texte)
   );
+  return trierProduits(filtres, tri);
 }
 
 function afficherCatalogue(): void {
@@ -121,7 +122,6 @@ function afficherPanier(): void {
   boutonVider.disabled = panier.length === 0;
 }
 
-// Après chaque changement du panier
 function actualiser(): void {
   afficherCatalogue();
   afficherPanier();
@@ -129,6 +129,12 @@ function actualiser(): void {
 
 champRecherche.addEventListener("input", afficherCatalogue);
 filtreCategorie.addEventListener("change", afficherCatalogue);
+choixTri.addEventListener("change", () => {
+  if (estTri(choixTri.value)) {
+    tri = choixTri.value;
+    afficherCatalogue();
+  }
+});
 boutonVider.addEventListener("click", () => {
   if (confirm("Vider le panier ?")) {
     panier = [];
