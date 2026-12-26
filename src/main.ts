@@ -1,7 +1,7 @@
 import "./style.css";
 import type { Produit, LignePanier, Tri } from "./types.ts";
 import { catalogue } from "./catalogue.ts";
-import { formatPrix, trierProduits, estTri } from "./outils.ts";
+import { formatPrix, trierProduits, estTri, panierVersTexte, texteVersPanier } from "./outils.ts";
 import { ajouterAuPanier, retirerDuPanier, nombreArticles, quantiteDans, changerQuantite, codeValide, resumeCommande, CODE_PROMO } from "./panier.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
@@ -26,7 +26,9 @@ const zoneSousTotal = trouver<HTMLSpanElement>("#sous-total");
 const zoneRemise = trouver<HTMLSpanElement>("#remise");
 const zoneLivraison = trouver<HTMLSpanElement>("#livraison");
 
-let panier: LignePanier[] = [];
+const CLE_PANIER = "boutique-panier";
+
+let panier: LignePanier[] = texteVersPanier(localStorage.getItem(CLE_PANIER), catalogue);
 let tri: Tri = "aucun";
 let codePromo = "";
 
@@ -135,6 +137,7 @@ function afficherPanier(): void {
 }
 
 function actualiser(): void {
+    localStorage.setItem(CLE_PANIER, panierVersTexte(panier));
   afficherCatalogue();
   afficherPanier();
 }
