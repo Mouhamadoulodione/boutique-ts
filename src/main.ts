@@ -2,7 +2,7 @@ import "./style.css";
 import type { Produit, LignePanier, Tri } from "./types.ts";
 import { catalogue } from "./catalogue.ts";
 import { formatPrix, trierProduits, estTri } from "./outils.ts";
-import { ajouterAuPanier, retirerDuPanier, nombreArticles, totalPanier, quantiteDans, changerQuantite } from "./panier.ts";
+import { ajouterAuPanier, retirerDuPanier, nombreArticles, quantiteDans, changerQuantite, codeValide, resumeCommande, CODE_PROMO } from "./panier.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
   const element = document.querySelector<T>(selecteur);
@@ -19,9 +19,16 @@ const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
 const choixTri = trouver<HTMLSelectElement>("#tri");
 const messagePanierVide = trouver<HTMLParagraphElement>("#panier-vide");
 const boutonVider = trouver<HTMLButtonElement>("#vider-panier");
+const formulaireCode = trouver<HTMLFormElement>("#form-code");
+const champCode = trouver<HTMLInputElement>("#code");
+const messageCode = trouver<HTMLParagraphElement>("#message-code");
+const zoneSousTotal = trouver<HTMLSpanElement>("#sous-total");
+const zoneRemise = trouver<HTMLSpanElement>("#remise");
+const zoneLivraison = trouver<HTMLSpanElement>("#livraison");
 
 let panier: LignePanier[] = [];
 let tri: Tri = "aucun";
+let codePromo = "";
 
 function texteStock(stock: number, reste: number): string {
   if (stock === 0) return "Rupture de stock";
@@ -116,10 +123,15 @@ function afficherCatalogue(): void {
 
 function afficherPanier(): void {
   listePanier.replaceChildren(...panier.map(creerLignePanier));
-  zoneTotal.textContent = formatPrix(totalPanier(panier));
   compteur.textContent = String(nombreArticles(panier));
   messagePanierVide.hidden = panier.length > 0;
   boutonVider.disabled = panier.length === 0;
+
+  const resume = resumeCommande(panier, codePromo);
+  zoneSousTotal.textContent = formatPrix(resume.sousTotal);
+  zoneRemise.textContent = formatPrix(resume.remise);
+  zoneLivraison.textContent = resume.livraison === 0 ? "Offerte" : formatPrix(resume.livraison);
+  zoneTotal.textContent = formatPrix(resume.total);
 }
 
 function actualiser(): void {
@@ -140,6 +152,14 @@ boutonVider.addEventListener("click", () => {
     panier = [];
     actualiser();
   }
+});
+formulaireCode.addEventListener("submit", (evenement) => {
+  evenement.preventDefault();
+  codePromo = champCode.value;
+  messageCode.textContent = codeValide(codePromo)
+    ? "Code " + CODE_PROMO + " appliqué : 10 % de remise."
+    : "Code inconnu.";
+  afficherPanier();
 });
 
 actualiser();

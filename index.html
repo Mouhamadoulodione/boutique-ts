@@ -1,8 +1,7 @@
 <!doctype html>
 <html lang="fr">
   <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mini-boutique</title>
   </head>
@@ -38,6 +37,14 @@
         <ul id="lignes-panier"></ul>
         <p id="panier-vide">Votre panier est vide.</p>
         <button id="vider-panier" type="button">Vider le panier</button>
+        <form id="form-code">
+          <input id="code" type="text" placeholder="Code promo" />
+          <button type="submit">Appliquer</button>
+        </form>
+        <p id="message-code"></p>
+        <p>Sous-total : <span id="sous-total">0</span></p>
+        <p>Remise : <span id="remise">0</span></p>
+        <p>Livraison : <span id="livraison">0</span></p>
         <p class="total">Total : <strong id="total">0 F CFA</strong></p>
       </aside>
     </main>
