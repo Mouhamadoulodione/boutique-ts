@@ -2,7 +2,7 @@ import "./style.css";
 import type { Produit, LignePanier } from "./types.ts";
 import { catalogue } from "./catalogue.ts";
 import { formatPrix } from "./outils.ts";
-import { ajouterAuPanier, retirerDuPanier, nombreArticles, totalPanier, quantiteDans } from "./panier.ts";
+import { ajouterAuPanier, retirerDuPanier, nombreArticles, totalPanier, quantiteDans, changerQuantite } from "./panier.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
   const element = document.querySelector<T>(selecteur);
@@ -61,19 +61,34 @@ function creerCarte(produit: Produit): HTMLElement {
   return carte;
 }
 
-function creerLignePanier(ligne: LignePanier): HTMLLIElement {
-  const element = document.createElement("li");
-  element.textContent = `${ligne.quantite} x ${ligne.produit.nom} : ${formatPrix(ligne.produit.prix * ligne.quantite)} `;
-
+function creerBouton(texte: string, action: () => void): HTMLButtonElement {
   const bouton = document.createElement("button");
   bouton.type = "button";
-  bouton.textContent = "Retirer";
-  bouton.addEventListener("click", () => {
-    panier = retirerDuPanier(panier, ligne.produit.id);
+  bouton.textContent = texte;
+  bouton.addEventListener("click", action);
+  return bouton;
+}
+
+function creerLignePanier(ligne: LignePanier): HTMLLIElement {
+  const element = document.createElement("li");
+  const id = ligne.produit.id;
+
+  const moins = creerBouton("-", () => {
+    panier = changerQuantite(panier, id, -1);
+    actualiser();
+  });
+  const plus = creerBouton("+", () => {
+    panier = changerQuantite(panier, id, 1);
+    actualiser();
+  });
+  plus.disabled = ligne.quantite >= ligne.produit.stock;
+  const retirer = creerBouton("Retirer", () => {
+    panier = retirerDuPanier(panier, id);
     actualiser();
   });
 
-  element.append(bouton);
+  const texte = " " + ligne.produit.nom + " : " + formatPrix(ligne.produit.prix * ligne.quantite) + " ";
+  element.append(moins, " " + ligne.quantite + " ", plus, texte, retirer);
   return element;
 }
 
