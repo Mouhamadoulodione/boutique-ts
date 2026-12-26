@@ -1,8 +1,11 @@
 import "./style.css";
+import type { Produit } from "./types.ts";
+import { catalogue } from "./catalogue.ts";
+import { formatPrix } from "./outils.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
   const element = document.querySelector<T>(selecteur);
- if (!element) throw new Error(`Élément introuvable : ${selecteur}`)
+  if (!element) throw new Error(`Élément introuvable : ${selecteur}`);
   return element;
 }
 
@@ -11,4 +14,32 @@ const listePanier = trouver<HTMLUListElement>("#lignes-panier");
 const zoneTotal = trouver<HTMLElement>("#total");
 const compteur = trouver<HTMLSpanElement>("#compteur");
 const champRecherche = trouver<HTMLInputElement>("#recherche");
-const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie")
+const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
+
+// Fabrique la carte d'un produit
+function creerCarte(produit: Produit): HTMLElement {
+  const carte = document.createElement("article");
+  carte.className = "carte";
+
+  const titre = document.createElement("h3");
+  titre.textContent = produit.nom;
+
+  const prix = document.createElement("p");
+  prix.className = "prix";
+  prix.textContent = formatPrix(produit.prix);
+
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.textContent = produit.stock === 0 ? "Épuisé" : "Ajouter au panier";
+  bouton.disabled = produit.stock === 0;
+
+  carte.append(titre, prix, bouton);
+  return carte;
+}
+
+// Met toutes les cartes dans la page
+function afficherCatalogue(): void {
+  zoneCatalogue.replaceChildren(...catalogue.map(creerCarte));
+}
+
+afficherCatalogue();
